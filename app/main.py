@@ -7,10 +7,15 @@ def run_bot():
     print("🔎 Buscando vagas...")
 
     jobs = fetch_jobs()
+
+    if not jobs:
+        print("⚠️ Nenhuma vaga retornada pela API.")
+        return
+
     filtered = filter_jobs(jobs)
+    print(f"✅ {len(filtered)} vaga(s) encontrada(s) após filtro.")
 
     for job in filtered[:5]:
-
         job_id = job["url"]  # usamos URL como ID único
 
         if job_exists(job_id):
@@ -29,3 +34,8 @@ def run_bot():
         save_job(job_id)
 
         print("📨 Enviada:", job["title"])
+
+
+if __name__ == "__main__":
+    init_db()
+    run_bot()
