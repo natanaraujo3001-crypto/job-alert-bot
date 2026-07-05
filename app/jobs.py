@@ -15,7 +15,7 @@ KEYWORDS = [
 ]
 
 LOCATION_KEYWORDS = [
-    "Araraquara"
+    "araraquara",
     "brazil",
     "brasil",
     "são paulo",
@@ -29,22 +29,35 @@ LOCATION_KEYWORDS = [
 def fetch_jobs():
     url = "https://remotive.com/api/remote-jobs"
 
-    response = requests.get(url)
-    data = response.json()
+    try:
+        response = requests.get(url, timeout=10)
+        response.raise_for_status()
+        data = response.json()
+        return data.get("jobs", [])
+    except requests.exceptions.RequestException as e:
+        print(f"⚠️ Erro ao buscar vagas: {e}")
+        return []
+    except ValueError as e:
+        print(f"⚠️ Erro ao processar resposta da API: {e}")
+        return []
 
-    return data["jobs"]
 
 def filter_jobs(jobs):
     filtered = []
 
     for job in jobs:
         text = (
-            job["title"] +
-            job["company_name"] +
+            job.get("title", "") +
+            job.get("company_name", "") +
             job.get("description", "")
         ).lower()
 
-        if any(keyword in text for keyword in KEYWORDS):
+        location = job.get("candidate_required_location", "").lower()
+
+        matches_keyword = any(keyword in text for keyword in KEYWORDS)
+        matches_location = any(loc in location for loc in LOCATION_KEYWORDS)
+
+        if matches_keyword and matches_location:
             filtered.append(job)
 
     return filtered
