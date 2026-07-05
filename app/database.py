@@ -1,39 +1,34 @@
 import sqlite3
+from contextlib import contextmanager
 
 DB_NAME = "jobs.db"
 
 
-def init_db():
+@contextmanager
+def get_connection():
     conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
+    try:
+        yield conn
+        conn.commit()
+    finally:
+        conn.close()
 
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS jobs (
-            id TEXT PRIMARY KEY
-        )
-    """)
 
-    conn.commit()
-    conn.close()
+def init_db():
+    with get_connection() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS jobs (
+                id TEXT PRIMARY KEY
+            )
+        """)
 
 
 def job_exists(job_id):
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
-
-    cursor.execute("SELECT id FROM jobs WHERE id = ?", (job_id,))
-    result = cursor.fetchone()
-
-    conn.close()
-
-    return result is not None
+    with get_connection() as conn:
+        cursor = conn.execute("SELECT id FROM jobs WHERE id = ?", (job_id,))
+        return cursor.fetchone() is not None
 
 
 def save_job(job_id):
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
-
-    cursor.execute("INSERT OR IGNORE INTO jobs (id) VALUES (?)", (job_id,))
-
-    conn.commit()
-    conn.close()
+    with get_connection() as conn:
+        conn.execute("INSERT OR IGNORE INTO jobs (id) VALUES (?)", (job_id,))
