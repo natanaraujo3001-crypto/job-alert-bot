@@ -12,4 +12,7 @@ run_bot()
 
 scheduler.add_job(run_bot, "interval", minutes=5)
 
-scheduler.start()
+try:
+    scheduler.start()
+except (KeyboardInterrupt, SystemExit):
+    print("🛑 Bot encerrado.")
